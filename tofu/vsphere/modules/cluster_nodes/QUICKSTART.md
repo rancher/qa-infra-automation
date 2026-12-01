@@ -1,0 +1,25 @@
+# vSphere quickstart
+
+1. Prepare a cloud-init template (see [README](README.md#template-prerequisites)).
+2. Export credentials:
+   ```bash
+   export VSPHERE_SERVER=vcenter.example.com VSPHERE_USER=... VSPHERE_PASSWORD=...
+   ```
+3. Create the variables file:
+   ```bash
+   cp tofu/vsphere/modules/cluster_nodes/terraform.tfvars.example \
+      tofu/vsphere/modules/cluster_nodes/terraform.tfvars
+   ```
+   Edit it for your datacenter, network, template and SSH keys.
+4. Provision and generate the Ansible inventory:
+   ```bash
+   make infra-up PROVIDER=vsphere DISTRO=rke2 ENV=default
+   ```
+5. Deploy the cluster:
+   ```bash
+   make cluster DISTRO=rke2 ENV=default PROVIDER=vsphere
+   ```
+6. Tear down:
+   ```bash
+   make infra-down PROVIDER=vsphere DISTRO=rke2 ENV=default
+   ```
