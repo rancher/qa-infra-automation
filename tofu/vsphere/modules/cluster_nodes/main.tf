@@ -123,6 +123,14 @@ resource "vsphere_virtual_machine" "node" {
     eagerly_scrub    = data.vsphere_virtual_machine.template.disks[0].eagerly_scrub
   }
 
+  # vApp properties delivered via ISO transport need a client CD-ROM on the clone.
+  dynamic "cdrom" {
+    for_each = contains(data.vsphere_virtual_machine.template.vapp_transport, "iso") ? [1] : []
+    content {
+      client_device = true
+    }
+  }
+
   clone {
     template_uuid = data.vsphere_virtual_machine.template.id
   }

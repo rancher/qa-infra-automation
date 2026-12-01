@@ -182,3 +182,37 @@ run "rejects_long_hostname_prefix" {
   }
   expect_failures = [var.vsphere_hostname_prefix]
 }
+
+run "no_cdrom_without_iso_vapp_transport" {
+  command = plan
+
+  assert {
+    condition     = length(vsphere_virtual_machine.node["master"].cdrom) == 0
+    error_message = "A template without ISO vApp transport must not get a CD-ROM."
+  }
+}
+
+run "client_cdrom_for_iso_vapp_transport" {
+  command = plan
+  override_data {
+    target = data.vsphere_virtual_machine.template
+    values = {
+      guest_id                = "ubuntu64Guest"
+      scsi_type               = "pvscsi"
+      network_interface_types = ["vmxnet3"]
+      vapp_transport          = ["iso"]
+      disks = [{
+        label            = "disk0"
+        unit_number      = 0
+        size             = 40
+        thin_provisioned = true
+        eagerly_scrub    = false
+      }]
+    }
+  }
+
+  assert {
+    condition     = one(vsphere_virtual_machine.node["master"].cdrom).client_device == true
+    error_message = "A template with ISO vApp transport needs a client CD-ROM on every clone."
+  }
+}
