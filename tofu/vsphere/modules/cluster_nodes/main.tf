@@ -51,6 +51,8 @@ locals {
     })
   }
 
+  vapp_iso = contains(data.vsphere_virtual_machine.template.vapp_transport, "iso")
+
   node_ip = { for name, vm in vsphere_virtual_machine.node : name => vm.default_ip_address }
 }
 
@@ -125,9 +127,21 @@ resource "vsphere_virtual_machine" "node" {
 
   # vApp properties delivered via ISO transport need a client CD-ROM on the clone.
   dynamic "cdrom" {
-    for_each = contains(data.vsphere_virtual_machine.template.vapp_transport, "iso") ? [1] : []
+    for_each = local.vapp_iso ? [1] : []
     content {
       client_device = true
+    }
+  }
+
+  # OVF-datasource templates ignore guestinfo, so deliver the same config as vApp properties.
+  dynamic "vapp" {
+    for_each = local.vapp_iso ? [1] : []
+    content {
+      properties = {
+        (var.vapp_property_names.hostname)    = local.vm_names[each.key]
+        (var.vapp_property_names.instance_id) = local.vm_names[each.key]
+        (var.vapp_property_names.user_data)   = base64encode(local.user_data[each.key])
+      }
     }
   }
 

@@ -28,6 +28,7 @@ No load balancer or DNS is created: `fqdn` is `var.fqdn` when set, otherwise the
 | `num_cpus` / `memory_mb` | `4` / `8192` | Per-node defaults; overridable per group in `nodes`. |
 | `disk_size_gb` | `0` | Root disk GiB; never smaller than the template disk. |
 | `guest_net_timeout_minutes` | `5` | Wait for a routable guest IP before failing. |
+| `vapp_property_names` | Ubuntu OVA names | vApp keys for `hostname`, `instance_id`, `user_data`; used only when the template has ISO vApp transport (OVF datasource), where a client CD-ROM is added too. |
 | `cloud_init_extra` | `{}` | Extra cloud-config merged (shallow) over the generated user-data. |
 | `random_name_suffix` | `false` | Append a random suffix to VM names. |
 | `run_id` | `""` | Written to the VM annotation as `RunId=<id>`. |

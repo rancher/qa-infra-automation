@@ -136,6 +136,16 @@ variable "guest_net_timeout_minutes" {
   }
 }
 
+variable "vapp_property_names" {
+  description = "vApp property keys the template defines for hostname, instance-id and user-data (Ubuntu OVA names by default). Only used when the template has ISO vApp transport."
+  type = object({
+    hostname    = optional(string, "hostname")
+    instance_id = optional(string, "instance-id")
+    user_data   = optional(string, "user-data")
+  })
+  default = {}
+}
+
 variable "cloud_init_extra" {
   description = "Extra cloud-config merged over the module's user-data, as an HCL object (for example packages or runcmd)."
   type        = any

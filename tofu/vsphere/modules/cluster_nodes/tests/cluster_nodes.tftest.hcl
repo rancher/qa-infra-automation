@@ -190,6 +190,10 @@ run "no_cdrom_without_iso_vapp_transport" {
     condition     = length(vsphere_virtual_machine.node["master"].cdrom) == 0
     error_message = "A template without ISO vApp transport must not get a CD-ROM."
   }
+  assert {
+    condition     = length(vsphere_virtual_machine.node["master"].vapp) == 0
+    error_message = "A template without ISO vApp transport must not get vApp properties."
+  }
 }
 
 run "client_cdrom_for_iso_vapp_transport" {
@@ -214,5 +218,13 @@ run "client_cdrom_for_iso_vapp_transport" {
   assert {
     condition     = one(vsphere_virtual_machine.node["master"].cdrom).client_device == true
     error_message = "A template with ISO vApp transport needs a client CD-ROM on every clone."
+  }
+  assert {
+    condition     = one(vsphere_virtual_machine.node["master"].vapp).properties["hostname"] == "unit-master" && one(vsphere_virtual_machine.node["worker-0"].vapp).properties["hostname"] == "unit-worker-0"
+    error_message = "Each clone must get its own hostname through vApp properties."
+  }
+  assert {
+    condition     = yamldecode(base64decode(one(vsphere_virtual_machine.node["master"].vapp).properties["user-data"])).users[0].name == "ubuntu"
+    error_message = "vApp user-data must carry the same cloud-config as guestinfo."
   }
 }
