@@ -17,9 +17,9 @@ server_flags: |
   ingress-controller: traefik
   cluster-cidr: 2001:cafe:42:0::/56,10.42.0.0/16
   service-cidr: 2001:cafe:43:0::/112,10.43.0.0/16
-  node-ip: "{{ ansible_host_ipv6 }},{{ ansible_host }}"
+  node-ip: "{{ ansible_host_ipv6 }},{{ ansible_default_ipv4.address }}"
 
 # Agent configuration flags (applied to agent/worker nodes)
 # See https://docs.rke2.io/reference/linux_agent_config for all options
 worker_flags: |
-  node-ip: "{{ ansible_host_ipv6 }},{{ ansible_host }}"
+  node-ip: "{{ ansible_host_ipv6 }},{{ ansible_default_ipv4.address }}"

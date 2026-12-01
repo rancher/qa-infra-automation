@@ -115,6 +115,8 @@ DOWNSTREAM_PLAYBOOK := $(ANSIBLE_DIR)/playbooks/deploy/add-downstream-cluster.ym
 REGISTRY_TARGET     := registry
 else ifeq ($(ENV),dualstack)
 TOFU_DIR         := tofu/$(PROVIDER)/modules/$(ENV)
+# tfvars still override this default.
+export TF_VAR_enable_ipv6 ?= true
 CLUSTER_PLAYBOOK := $(ANSIBLE_DIR)/$(DISTRO)-playbook-$(ENV).yml
 RANCHER_PLAYBOOK :=
 REGISTRY_TARGET  :=

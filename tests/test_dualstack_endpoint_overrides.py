@@ -118,6 +118,28 @@ class TestEndpointOverrides(unittest.TestCase):
             self.assertEqual(flags["node-ip"], "{{ ansible_host_ipv6 }}", key)
             self.assertNotIn("0.0.0.0", example[key], key)
 
+    def test_dualstack_examples_advertise_real_node_ips(self):
+        expected = {"vars.yaml.example": "{{ ansible_default_ipv4.address }},{{ ansible_host_ipv6 }}",
+                    os.path.join("examples", "vars.dualstack.yaml"): "{{ ansible_default_ipv4.address }},{{ ansible_host_ipv6 }}",
+                    os.path.join("examples", "vars.dualstack.ipv6.yaml"): "{{ ansible_host_ipv6 }},{{ ansible_default_ipv4.address }}"}
+        for path, node_ip in expected.items():
+            with open(os.path.join(ROOT, "dualstack", path)) as f:
+                example = yaml.safe_load(f)
+            for key in ("server_flags", "worker_flags"):
+                # ansible_host is the public IPv4, which AWS does not bind to the NIC.
+                self.assertEqual(yaml.safe_load(example[key])["node-ip"], node_ip, path)
+
+    def test_bootstrap_scp_key_is_optional_and_make_enables_ipv6(self):
+        base = os.path.join(ROOT, "..", "..")
+        with open(os.path.join(ROOT, "shared", "bootstrap-python.yml")) as f:
+            tasks = [t for p in yaml.safe_load(f) for t in p.get("tasks", [])]
+        direct = next(t for t in tasks if t["name"].startswith("Copy Python binary directly"))
+        self.assertIn("{% if ansible_ssh_private_key_file is defined %}", direct["ansible.builtin.shell"])
+        with open(os.path.join(base, "Makefile")) as f:
+            mk = f.read()
+        branch = mk.split("ifeq ($(ENV),dualstack)")[1].split("else ifeq")[0]
+        self.assertIn("TF_VAR_enable_ipv6 ?= true", branch)
+
 
 if __name__ == "__main__":
     unittest.main()

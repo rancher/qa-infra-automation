@@ -231,8 +231,8 @@ server_flags: |
   ingress-controller: traefik
   cluster-cidr: 10.42.0.0/16,2001:cafe:42:0::/56
   service-cidr: 10.43.0.0/16,2001:cafe:43:0::/112
-  node-ip: "{{ ansible_host }},{{ ansible_host_ipv6 }}"
+  node-ip: "{{ ansible_default_ipv4.address }},{{ ansible_host_ipv6 }}"
 
 worker_flags: |
-  node-ip: "{{ ansible_host }},{{ ansible_host_ipv6 }}"
+  node-ip: "{{ ansible_default_ipv4.address }},{{ ansible_host_ipv6 }}"
 ```
