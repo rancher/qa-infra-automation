@@ -66,7 +66,8 @@ See [prerequisites](docs/prerequisites.md) first.
 ├── tofu/                       # Infrastructure provisioning
 │   ├── aws/modules/            #   AWS (cluster_nodes, airgap, ...)
 │   ├── gcp/modules/            #   GCP (elemental_nodes, ...)
-│   └── harvester/modules/      #   Harvester (vm, loadbalancer, ...)
+│   ├── harvester/modules/      #   Harvester (vm, loadbalancer, ...)
+│   └── vsphere/modules/        #   vSphere (cluster_nodes)
 │
 ├── docs/                       # Documentation
 │   ├── guides/                 #   End-to-end deployment guides
