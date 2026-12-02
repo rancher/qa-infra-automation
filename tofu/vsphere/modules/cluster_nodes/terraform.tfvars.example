@@ -6,6 +6,7 @@ vsphere_network         = "VM Network"
 vsphere_template        = "ubuntu-2404-cloudinit"
 vsphere_firmware        = "bios"
 vsphere_hostname_prefix = "qa-rke2"
+# vsphere_allow_unverified_ssl = true   # lab vCenters with self-signed certificates only
 
 ssh_user        = "ubuntu"
 public_ssh_key  = "~/.ssh/id_ed25519.pub"
