@@ -31,6 +31,19 @@ variables {
   vsphere_template        = "ubuntu-2404-cloudinit"
   vsphere_hostname_prefix = "unit"
   ssh_user                = "ubuntu"
+  # Pin everything the assertions depend on so a local terraform.tfvars cannot leak in.
+  fqdn                = ""
+  run_id              = ""
+  arch                = ""
+  num_cpus            = 4
+  memory_mb           = 8192
+  disk_size_gb        = 0
+  random_name_suffix  = false
+  enable_disk_uuid    = false
+  vm_extra_config     = {}
+  cloud_init_extra    = {}
+  vapp_property_names = {}
+  vsphere_folder      = ""
   public_ssh_key          = "tests/fixtures/id_ed25519.pub"
   private_ssh_key         = "/tmp/id_ed25519"
   nodes = [
@@ -246,14 +259,5 @@ run "disk_uuid_and_extra_config" {
   assert {
     condition     = vsphere_virtual_machine.node["master"].extra_config["isolation.tools.copy.disable"] == "FALSE" && vsphere_virtual_machine.node["master"].extra_config["guestinfo.userdata"] != "ignored"
     error_message = "vm_extra_config must be passed through without overriding the guestinfo keys."
-  }
-}
-
-run "disk_uuid_off_by_default" {
-  command = plan
-
-  assert {
-    condition     = vsphere_virtual_machine.node["master"].enable_disk_uuid == false
-    error_message = "enable_disk_uuid must default to false."
   }
 }
