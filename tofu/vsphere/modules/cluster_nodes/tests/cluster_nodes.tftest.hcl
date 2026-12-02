@@ -44,8 +44,8 @@ variables {
   cloud_init_extra    = {}
   vapp_property_names = {}
   vsphere_folder      = ""
-  public_ssh_key          = "tests/fixtures/id_ed25519.pub"
-  private_ssh_key         = "/tmp/id_ed25519"
+  public_ssh_key      = "tests/fixtures/id_ed25519.pub"
+  private_ssh_key     = "/tmp/id_ed25519"
   nodes = [
     { count = 1, role = ["etcd", "cp"] },
     { count = 2, role = ["worker"], num_cpus = 8, memory_mb = 16384 },
