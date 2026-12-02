@@ -4,6 +4,13 @@ Clones a cloud-init enabled VM template into the nodes of an RKE2/K3s cluster an
 `cluster_nodes_json` for `scripts/generate_inventory.py`. Linux nodes only, DHCP addressing.
 No load balancer or DNS is created: `fqdn` is `var.fqdn` when set, otherwise the master IP.
 
+## Network access
+
+Provisioning needs VPN connectivity to the network that hosts vCenter, plus valid credentials.
+Connect to the VPN and confirm you can reach `vsphere_server` and sign in before running
+`tofu apply` or `make infra-up`; otherwise provisioning fails. The nodes must also be reachable
+from the machine running Ansible (normally over the same VPN).
+
 ## Template prerequisites
 
 - cloud-init with the VMware datasource (reads `guestinfo.userdata` / `guestinfo.metadata`).

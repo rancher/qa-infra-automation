@@ -1,5 +1,7 @@
 # vSphere quickstart
 
+0. Connect to the VPN. You need network access to the vCenter server and valid credentials,
+   otherwise provisioning fails.
 1. Prepare a cloud-init template (see [README](README.md#template-prerequisites); OVA-derived templates are handled automatically).
 2. Export credentials:
    ```bash
