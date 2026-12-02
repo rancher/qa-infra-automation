@@ -228,3 +228,32 @@ run "client_cdrom_for_iso_vapp_transport" {
     error_message = "vApp user-data must carry the same cloud-config as guestinfo."
   }
 }
+
+run "disk_uuid_and_extra_config" {
+  command = plan
+  variables {
+    enable_disk_uuid = true
+    vm_extra_config = {
+      "isolation.tools.copy.disable" = "FALSE"
+      "guestinfo.userdata"           = "ignored"
+    }
+  }
+
+  assert {
+    condition     = vsphere_virtual_machine.node["master"].enable_disk_uuid == true && vsphere_virtual_machine.node["worker-0"].enable_disk_uuid == true
+    error_message = "enable_disk_uuid must apply to every VM."
+  }
+  assert {
+    condition     = vsphere_virtual_machine.node["master"].extra_config["isolation.tools.copy.disable"] == "FALSE" && vsphere_virtual_machine.node["master"].extra_config["guestinfo.userdata"] != "ignored"
+    error_message = "vm_extra_config must be passed through without overriding the guestinfo keys."
+  }
+}
+
+run "disk_uuid_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = vsphere_virtual_machine.node["master"].enable_disk_uuid == false
+    error_message = "enable_disk_uuid must default to false."
+  }
+}

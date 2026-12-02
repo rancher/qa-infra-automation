@@ -146,6 +146,18 @@ variable "vapp_property_names" {
   default = {}
 }
 
+variable "enable_disk_uuid" {
+  description = "Set disk.EnableUUID=TRUE on every VM (needed by the vSphere CSI/cloud provider to match disks)."
+  type        = bool
+  default     = false
+}
+
+variable "vm_extra_config" {
+  description = "Additional advanced VM parameters (vmx key/value pairs). The module's own guestinfo.* keys always win."
+  type        = map(string)
+  default     = {}
+}
+
 variable "cloud_init_extra" {
   description = "Extra cloud-config merged over the module's user-data, as an HCL object (for example packages or runcmd)."
   type        = any

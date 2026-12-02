@@ -149,10 +149,12 @@ resource "vsphere_virtual_machine" "node" {
     template_uuid = data.vsphere_virtual_machine.template.id
   }
 
-  extra_config = {
+  enable_disk_uuid = var.enable_disk_uuid
+
+  extra_config = merge(var.vm_extra_config, {
     "guestinfo.metadata"          = base64encode(local.meta_data[each.key])
     "guestinfo.metadata.encoding" = "base64"
     "guestinfo.userdata"          = base64encode(local.user_data[each.key])
     "guestinfo.userdata.encoding" = "base64"
-  }
+  })
 }
