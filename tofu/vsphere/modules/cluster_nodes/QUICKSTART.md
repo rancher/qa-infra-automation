@@ -1,6 +1,6 @@
 # vSphere quickstart
 
-1. Prepare a cloud-init template (see [README](README.md#template-prerequisites)).
+1. Prepare a cloud-init template (see [README](README.md#template-prerequisites); OVA-derived templates are handled automatically).
 2. Export credentials:
    ```bash
    export VSPHERE_SERVER=vcenter.example.com VSPHERE_USER=... VSPHERE_PASSWORD=...

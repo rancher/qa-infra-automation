@@ -9,6 +9,11 @@ No load balancer or DNS is created: `fqdn` is `var.fqdn` when set, otherwise the
 - cloud-init with the VMware datasource (reads `guestinfo.userdata` / `guestinfo.metadata`).
 - `open-vm-tools` running, so vSphere can report the guest IP.
 - DHCP on `vsphere_network`, reachable from the host running Ansible.
+- OVA-derived templates (for example Ubuntu cloud images) that use ISO vApp transport are detected
+  automatically: each clone gets a client CD-ROM, and its hostname, instance-id and user-data are
+  also sent as vApp properties, because the OVF datasource ignores guestinfo. Without this every
+  clone keeps the template hostname and RKE2 rejects agents with a duplicate node name. If your
+  template names these properties differently, set `vapp_property_names`.
 - Set `vsphere_firmware` to the template's firmware (`bios` or `efi`); a clone must match.
 
 ## Inputs
