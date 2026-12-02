@@ -47,7 +47,7 @@ from the machine running Ansible (normally over the same VPN).
 | `random_name_suffix` | `false` | Append a random suffix to VM names. |
 | `run_id` | `""` | Written to the VM annotation as `RunId=<id>`. |
 | `qa_infra_sha`, `arch` | `""` | Echoed into metadata. |
-| `nodes` | 1 etcd+cp, 1 worker | Groups of `count`, `role`, optional `num_cpus`, `memory_mb`. `os` must be `linux`. |
+| `nodes` | 1 etcd+cp, 1 worker | Groups of `count`, `role`, optional `num_cpus`, `memory_mb`. `os` must be `linux`. Counts must be whole numbers >= 0, every group needs at least one role, and groups with `count > 0` need distinct role lists (names are `<roles>-<index>`). |
 
 ## Outputs
 

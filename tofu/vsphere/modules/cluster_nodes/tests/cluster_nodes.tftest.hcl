@@ -261,3 +261,71 @@ run "disk_uuid_and_extra_config" {
     error_message = "vm_extra_config must be passed through without overriding the guestinfo keys."
   }
 }
+
+run "rejects_duplicate_role_groups" {
+  command = plan
+  variables {
+    nodes = [
+      { count = 1, role = ["etcd", "cp"] },
+      { count = 1, role = ["worker"] },
+      { count = 1, role = ["worker"], num_cpus = 8 },
+    ]
+  }
+  expect_failures = [var.nodes]
+}
+
+run "rejects_empty_role_list" {
+  command = plan
+  variables {
+    nodes = [
+      { count = 1, role = ["etcd", "cp"] },
+      { count = 1, role = [] },
+    ]
+  }
+  expect_failures = [var.nodes]
+}
+
+run "rejects_negative_count" {
+  command = plan
+  variables {
+    nodes = [
+      { count = 1, role = ["etcd", "cp"] },
+      { count = -1, role = ["worker"] },
+    ]
+  }
+  expect_failures = [var.nodes]
+}
+
+run "rejects_fractional_count" {
+  command = plan
+  variables {
+    nodes = [
+      { count = 1, role = ["etcd", "cp"] },
+      { count = 1.5, role = ["worker"] },
+    ]
+  }
+  expect_failures = [var.nodes]
+}
+
+run "rejects_hostname_too_long_for_large_count" {
+  command = plan
+  variables {
+    # 45-char prefix fits the old fixed "-99" reserve but not a 3-digit index on the longest role name.
+    vsphere_hostname_prefix = "abcdefghij-abcdefghij-abcdefghij-abcdefghij-a"
+    nodes = [
+      { count = 1000, role = ["etcd", "cp", "worker"] },
+    ]
+  }
+  expect_failures = [var.vsphere_hostname_prefix]
+}
+
+run "accepts_count_zero_duplicate_role_group" {
+  command = plan
+  variables {
+    nodes = [
+      { count = 1, role = ["etcd", "cp"] },
+      { count = 0, role = ["worker"] },
+      { count = 2, role = ["worker"] },
+    ]
+  }
+}

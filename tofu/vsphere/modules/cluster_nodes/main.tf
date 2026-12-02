@@ -26,7 +26,7 @@ locals {
   name_suffix = var.random_name_suffix ? "-${random_string.name_suffix[0].result}" : ""
   vm_names    = { for node in local.node_names : node.name => "${var.vsphere_hostname_prefix}-${node.name}${local.name_suffix}" }
 
-  ssh_public_key = trimspace(file(var.public_ssh_key))
+  ssh_public_key = trimspace(file(pathexpand(var.public_ssh_key)))
 
   user_data = {
     for node in local.node_names : node.name => "#cloud-config\n${yamlencode(merge(

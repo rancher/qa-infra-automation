@@ -69,8 +69,13 @@ variable "vsphere_hostname_prefix" {
   type        = string
   validation {
     # VM names also become guest hostnames, so keep them one valid DNS label (63 chars max).
-    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.vsphere_hostname_prefix)) && length(var.vsphere_hostname_prefix) + length("-etcd-cp-worker-99") + (var.random_name_suffix ? 7 : 0) <= 63
-    error_message = "vsphere_hostname_prefix must be lowercase alphanumerics and hyphens (not starting or ending with a hyphen) and short enough that the longest VM name fits in 63 characters."
+    condition = (
+      can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.vsphere_hostname_prefix))
+      && length(var.vsphere_hostname_prefix) + 1 + max(concat([6], [
+        for ng in var.nodes : length(join("-", ng.role)) + 1 + length(tostring(max(ng.count - 1, 0)))
+      ])...) + (var.random_name_suffix ? 7 : 0) <= 63
+    )
+    error_message = "vsphere_hostname_prefix must be lowercase alphanumerics and hyphens (not starting or ending with a hyphen) and short enough that the longest VM name (prefix, role names, highest node index and optional suffix) fits in 63 characters."
   }
 }
 
@@ -205,6 +210,19 @@ variable "nodes" {
     { role = ["etcd", "cp"], count = 1 },
     { role = ["worker"], count = 1 }
   ]
+  validation {
+    condition     = alltrue([for ng in var.nodes : ng.count >= 0 && ng.count == floor(ng.count)])
+    error_message = "Every node group's count must be a non-negative whole number."
+  }
+  validation {
+    condition     = alltrue([for ng in var.nodes : length(ng.role) > 0])
+    error_message = "Every node group must list at least one role."
+  }
+  validation {
+    # Names are role-list based (worker-0, worker-1...), so a repeated role list would collide.
+    condition     = length(distinct([for ng in var.nodes : join("-", ng.role) if ng.count > 0])) == length([for ng in var.nodes : ng if ng.count > 0])
+    error_message = "Each node group with count > 0 must have a unique role list; merge groups that share the same roles."
+  }
   validation {
     condition     = anytrue([for ng in var.nodes : ng.count > 0 && contains(ng.role, "cp")])
     error_message = "At least one node group must include the \"cp\" role with count > 0."
