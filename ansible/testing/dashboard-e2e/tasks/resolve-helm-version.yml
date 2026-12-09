@@ -30,11 +30,11 @@
       # are selected. A line holding both resolves to the rc, which outranks.
       rancher-latest:
         url: https://charts.optimus.rancher.io/server-charts/latest
-        image: stgregistry.suse.com/rancher/rancher
+        image: stgregistry.suse.com/rancher/rancher-server
         shapes: ['-rc', '-alpha']
       rancher-alpha:
         url: https://charts.optimus.rancher.io/server-charts/alpha
-        image: stgregistry.suse.com/rancher/rancher
+        image: stgregistry.suse.com/rancher/rancher-server
         shapes: ['-alpha']
       rancher-community:
         # images-locations.md 2.1 names server-charts/latest for Community GA,
