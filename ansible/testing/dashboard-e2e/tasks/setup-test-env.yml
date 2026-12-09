@@ -60,6 +60,45 @@
       {%- endif -%}
   when: dashboard_src is not defined
 
+# A derived target can name a branch that does not exist yet: a rancher_image_tag
+# of 2.16.0-rc1 maps to release-2.16 before that branch is cut, and the clone
+# then fails after the cluster is already up. An explicit dashboard_branch is a
+# deliberate choice, so it is left alone and allowed to fail loudly.
+- name: Probe the derived dashboard branch
+  ansible.builtin.command:
+    argv:
+      - git
+      - ls-remote
+      - --exit-code
+      - --heads
+      - "https://github.com/{{ dashboard_repo | regex_replace('\\.git$', '') }}.git"
+      - "refs/heads/{{ target_branch }}"
+  register: _branch_probe
+  changed_when: false
+  # 2 is git ls-remote's "no matching refs", which is an answer rather than an
+  # error. Anything else (128 on a bad repo, network failure) still fails.
+  failed_when: _branch_probe.rc not in [0, 2]
+  when:
+    - dashboard_src is not defined
+    - target_branch != 'master'
+    - not (dashboard_branch is defined and dashboard_branch and dashboard_branch != 'master')
+
+- name: Fall back to master when the derived branch does not exist yet
+  when:
+    - dashboard_src is not defined
+    - _branch_probe.rc | default(0) == 2
+  block:
+    - name: Report the missing dashboard branch
+      ansible.builtin.debug:
+        msg: >-
+          {{ target_branch }} does not exist in {{ dashboard_repo }} yet, so the
+          checkout falls back to master. Set dashboard_branch explicitly to pin
+          a branch that does exist.
+
+    - name: Fall back to master
+      ansible.builtin.set_fact:
+        target_branch: master
+
 - name: Show detected branch
   ansible.builtin.debug:
     msg: "rancher_image_tag={{ rancher_image_tag }} → target_branch={{ target_branch }}"
