@@ -72,9 +72,12 @@ RUN uv pip install --system --no-cache \
 # container with HOME=/tmp so artifacts stay host-owned, and a collection under
 # /root is then invisible. /usr/share/ansible/collections is searched whatever
 # HOME is set to, so the same image works under run.sh and under Jenkins.
+# Versions pinned to requirements.yml: an unpinned --upgrade pulled
+# kubernetes.core 7.0.0, which dropped helm's wait_timeout and broke the
+# Rancher deploy. Bump both files together.
 RUN ansible-galaxy collection install \
       -p /usr/share/ansible/collections \
-      cloud.terraform kubernetes.core \
+      cloud.terraform:4.0.0 kubernetes.core:6.5.0 \
       "community.docker:<5" "community.crypto:<3" --upgrade
 
 # OpenTofu
