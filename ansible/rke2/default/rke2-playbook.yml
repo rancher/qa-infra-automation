@@ -84,11 +84,11 @@
     suse_disable_update_timer: true
     ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
   pre_tasks:
-    - name: Wait for SSH to become available
-      ansible.builtin.wait_for_connection:
-        delay: 10
-        timeout: 300
-      become: false
+    - name: Prepare Python and wait for Ansible on Linux
+      ansible.builtin.import_role:
+        name: setup
+        tasks_from: connection
+      tags: [always]
     - name: Gather facts
       ansible.builtin.setup:
     - name: Validate required variables

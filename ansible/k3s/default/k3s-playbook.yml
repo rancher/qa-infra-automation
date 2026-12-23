@@ -55,11 +55,11 @@
   gather_facts: false
   vars_files: [vars.yaml]
   pre_tasks:
-    - name: Wait for SSH to become available
-      ansible.builtin.wait_for_connection:
-        delay: 10
-        timeout: 300
-      become: false
+    - name: Prepare Python and wait for Ansible on Linux
+      ansible.builtin.import_role:
+        name: setup
+        tasks_from: connection
+      tags: [always]
     - name: Validate required variables
       assert:
         that:

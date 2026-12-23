@@ -38,6 +38,14 @@ Many tasks run on `localhost` (the control node) against the remote cluster,
 so these Python libraries must be present in the interpreter that runs
 `ansible-playbook`, not on the managed hosts.
 
+### RHEL 8 nodes
+
+When you run the default K3s or RKE2 playbook directly, it checks for a
+compatible Python over SSH before Ansible runs its first ping. RHEL 8 nodes
+with only platform-python 3.6 need access to AppStream and sudo privileges
+to install `python39`. If you set `ansible_python_interpreter` to a path, the
+playbook expects a working interpreter there and skips the installation.
+
 ## Building for GO
 
 Package ansible provides embedded Ansible playbooks, roles, and configuration
