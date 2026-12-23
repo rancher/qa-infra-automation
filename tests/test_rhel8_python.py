@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,9 @@ class Rhel8PythonTest(unittest.TestCase):
                 if product == "rke2":
                     self.assertIn("!windows_workers", linux["hosts"])
 
+
+@unittest.skipUnless(shutil.which("ansible-playbook"), "ansible-playbook is required")
+class Rhel8PythonRuntimeTest(unittest.TestCase):
     @staticmethod
     def make_dnf(root, fail_install):
         install = "exit 42" if fail_install else f"ln -sf {shlex.quote(sys.executable)} python3.9"
@@ -62,7 +66,8 @@ class Rhel8PythonTest(unittest.TestCase):
             variables = {
                 "ansible_connection": "local",
                 "ansible_become": False,
-                "ansible_interpreter_python_fallback": [str(python)],
+                # Keep discovery from silently using the host's /usr/bin/python3 before the install.
+                "ansible_interpreter_python_fallback": [str(python), shutil.which("false")],
             }
             if explicit:
                 variables["ansible_python_interpreter"] = sys.executable
