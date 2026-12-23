@@ -42,11 +42,13 @@ tofu/
 ├── gcp/modules/
 │   ├── compute_instance/ # GCE instances
 │   └── elemental_nodes/  # Elemental on GCP
-└── harvester/modules/
-    ├── vm/               # Harvester VMs
-    ├── loadbalancer/     # Harvester LB
-    ├── ippool/           # IP pool management
-    └── elemental-vm/     # Elemental on Harvester
+├── harvester/modules/
+│   ├── vm/               # Harvester VMs
+│   ├── loadbalancer/     # Harvester LB
+│   ├── ippool/           # IP pool management
+│   └── elemental-vm/     # Elemental on Harvester
+└── vsphere/modules/
+    └── cluster_nodes/    # vSphere VMs (cloud-init clone)
 ```
 
 **Key output:** Every `cluster_nodes` module produces a `cluster_nodes_json` output — a standardized JSON blob describing all provisioned nodes. This is the contract between Tofu and Ansible.

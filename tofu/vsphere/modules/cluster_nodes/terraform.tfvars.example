@@ -1,0 +1,25 @@
+# Copy to terraform.tfvars (git-ignored). Credentials: export VSPHERE_SERVER, VSPHERE_USER, VSPHERE_PASSWORD.
+vsphere_datacenter      = "dc1"
+vsphere_compute_cluster = "cluster1"
+vsphere_datastore       = "datastore1"
+vsphere_network         = "VM Network"
+vsphere_template        = "ubuntu-2404-cloudinit"
+vsphere_firmware        = "bios"
+vsphere_hostname_prefix = "qa-rke2"
+# vsphere_allow_unverified_ssl = true   # lab vCenters with self-signed certificates only
+
+ssh_user        = "ubuntu"
+public_ssh_key  = "~/.ssh/id_ed25519.pub"
+private_ssh_key = "~/.ssh/id_ed25519"
+
+nodes = [
+  { count = 1, role = ["etcd", "cp"] },
+  { count = 2, role = ["worker"] },
+]
+
+# Only needed for templates whose vApp property names differ from the Ubuntu OVA defaults.
+# vapp_property_names = { hostname = "hostname", instance_id = "instance-id", user_data = "user-data" }
+
+# Advanced VM parameters (for example disk.EnableUUID=TRUE for vSphere CSI).
+# enable_disk_uuid = true
+# vm_extra_config  = { "some.vmx.key" = "VALUE" }

@@ -150,7 +150,7 @@ export ANSIBLE_HOST_KEY_CHECKING := False
 # Validate configuration
 VALID_DISTROS   := rke2 k3s
 VALID_ENVS      := airgap default proxy
-VALID_PROVIDERS := aws gcp harvester
+VALID_PROVIDERS := aws gcp harvester vsphere
 
 # ============================================================================
 # HELP
@@ -165,7 +165,7 @@ help: ## Show this help message
 	@echo "Current Configuration:"
 	@echo "  DISTRO   = $(DISTRO)      (options: rke2, k3s)"
 	@echo "  ENV      = $(ENV)     (options: airgap, default, proxy)"
-	@echo "  PROVIDER = $(PROVIDER)       (options: aws, gcp, harvester)"
+	@echo "  PROVIDER = $(PROVIDER)       (options: aws, gcp, harvester, vsphere)"
 	@echo "  WORKSPACE = $(WORKSPACE)    (tofu workspace name)"
 	@echo "  TARGET_GROUP = $(if $(TARGET_GROUP),$(TARGET_GROUP),<unset>)  (airgap node group, e.g. rancher/downstream; required for 'downstream')"
 	@echo ""

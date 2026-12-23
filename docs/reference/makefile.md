@@ -10,7 +10,7 @@ Override these with `make <target> VAR=value`:
 |----------|---------|---------|-------------|
 | `DISTRO` | `rke2` | `rke2`, `k3s` | Kubernetes distribution |
 | `ENV` | `default` | `default`, `airgap`, `proxy` | Deployment environment |
-| `PROVIDER` | `aws` | `aws`, `gcp`, `harvester` | Infrastructure provider |
+| `PROVIDER` | `aws` | `aws`, `gcp`, `harvester`, `vsphere` | Infrastructure provider |
 | `EXTRA_VARS` | (empty) | any | Extra Ansible variables passed with `--extra-vars` |
 | `TARGET_GROUP` | (empty) | `rancher`, `downstream`, any group | Airgap inventory group to target (translates to `--extra-vars target=<group>`) |
 | `ENABLE_UI_PLUGIN_MIRROR` | `no` | `yes`, `no` | Airgap opt-in: include the standalone `ui-plugin-mirror` step in `all`/`setup-from-infra`/`airgap-downstream` (stands up the `ui-plugin-charts` HTTP mirror on the bastion, always ordered before the Rancher deploy) **and** inject `enable_ui_plugin_mirror=true` into every Ansible invocation of the run (including `downstream`/`airgap-downstream`, which have no standalone mirror step) so the registration stage injects the bastion mirror URL/branch into `neuvectorTest` in `cattle-config.yaml`. An explicit `enable_ui_plugin_mirror=...` in `EXTRA_VARS` still wins (later `--extra-vars` keys override earlier ones). Ignored unless `ENV=airgap` |
