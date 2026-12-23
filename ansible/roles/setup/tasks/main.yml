@@ -18,16 +18,22 @@
 
 - name: Detect OS family
   raw: |
+    if [ ! -r /etc/os-release ]; then
+      printf '\n||\n'
+      exit 0
+    fi
     . /etc/os-release
-    echo "${ID}|${ID_LIKE}|${VERSION_ID}"
+    printf '\n%s|%s|%s\n' "$ID" "$ID_LIKE" "$VERSION_ID"
   register: osr
   changed_when: false
 
 - name: Set OS facts
   set_fact:
-    _os_id:   "{{ (osr.stdout | default('||') | trim).split('|')[0] | lower }}"
-    _os_like: "{{ (osr.stdout | default('||') | trim).split('|')[1] | lower }}"
-    _os_ver:  "{{ (osr.stdout | default('||') | trim).split('|')[2] }}"
+    _os_id: "{{ setup_os_fields[0] | lower }}"
+    _os_like: "{{ setup_os_fields[1] | lower }}"
+    _os_ver: "{{ setup_os_fields[2] }}"
+  vars:
+    setup_os_fields: "{{ (osr.stdout_lines | default([]) | last | default('||')).split('|') }}"
 
 - name: Debian/Ubuntu | Ensure Python3 (>=3.8) is installed
   raw: >
@@ -50,6 +56,7 @@
     fi
   when: 
     - (_os_id in ['rhel','centos','rocky','almalinux','ol'] or 'rhel' in _os_like)
+    - _os_id != 'rhel' or _os_ver.split('.')[0] != '8'
     - (pyver.stdout | trim is version('3.8', '<'))
 
 - name: SUSE/SLES | ensure python311
@@ -80,6 +87,8 @@
 - name: Bind Ansible to the discovered interpreter
   set_fact:
     ansible_python_interpreter: "{{ pywhich.stdout | trim }}"
+  # Keep the Python that passed ping on RHEL 8 or when the OS is unknown.
+  when: _os_id != '' and (_os_id != 'rhel' or _os_ver.split('.')[0] != '8')
 
 - name: Reset SSH connection to apply interpreter
   meta: reset_connection
