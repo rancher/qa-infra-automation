@@ -40,11 +40,16 @@ so these Python libraries must be present in the interpreter that runs
 
 ### RHEL 8 nodes
 
-When you run the default K3s or RKE2 playbook directly, it checks for a
-compatible Python over SSH before Ansible runs its first ping. RHEL 8 nodes
-with only platform-python 3.6 need access to AppStream and sudo privileges
-to install `python39`. If you set `ansible_python_interpreter` to a path, the
-playbook expects a working interpreter there and skips the installation.
+The default K3s and RKE2 playbooks check the configured Python
+candidates over SSH and use the first Python 3.9 or newer for Ansible modules.
+If none qualifies, the setup phase installs `python39` from AppStream using
+sudo before the first Ansible ping. Health checks and runs with
+`--skip-tags setup` still retry the connection and select an interpreter.
+They stop with a setup instruction if the host lacks a compatible Python.
+
+An explicit path in `ansible_python_interpreter`, `ANSIBLE_PYTHON_INTERPRETER`
+or `interpreter_python` in `ansible.cfg` skips the probe and installation.
+The configured interpreter must already work on the host.
 
 ## Building for GO
 

@@ -88,7 +88,7 @@
       ansible.builtin.import_role:
         name: setup
         tasks_from: connection
-      tags: [always]
+      tags: [rke2]
     - name: Gather facts
       ansible.builtin.setup:
     - name: Validate required variables

@@ -59,7 +59,6 @@
       ansible.builtin.import_role:
         name: setup
         tasks_from: connection
-      tags: [always]
     - name: Validate required variables
       assert:
         that:
