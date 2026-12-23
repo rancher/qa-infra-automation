@@ -3,15 +3,16 @@
 # can accept SSH commands while only providing platform-python 3.6.
 - name: Check for a usable Python on RHEL 8 over SSH
   ansible.builtin.raw: |
+    [ -r /etc/os-release ] || exit 0
     . /etc/os-release
     if [ "$ID" = rhel ] && [ "${VERSION_ID%%.*}" = 8 ]; then
       for py in {{ setup_interpreters | map('quote') | join(' ') }}; do
         if path=$(command -v "$py") && "$path" -c 'import sys; sys.exit(sys.version_info < (3, 9))'; then
-          printf '%s\n' "$path"
+          printf '\nqa-python:%s\n' "$path"
           exit 0
         fi
       done
-      echo install-python39
+      printf '\nqa-python:install-python39\n'
     fi
   register: setup_python_probe
   tags: [always]
@@ -25,6 +26,12 @@
   timeout: 300
   when: lookup('ansible.builtin.config', 'INTERPRETER_PYTHON') in ['auto', 'auto_silent', 'auto_legacy', 'auto_legacy_silent']
 
+- name: Read only the Python probe result from the SSH output
+  ansible.builtin.set_fact:
+    setup_python_result: >-
+      {{ setup_python_probe.stdout | default('') | regex_findall('(?m)^qa-python:(.*)$') | last | default('') | trim }}
+  tags: [always]
+
 - name: Install Python 3.9 from RHEL 8 AppStream
   ansible.builtin.raw: |
     set -e
@@ -36,7 +43,7 @@
   become: true
   timeout: 600
   changed_when: true
-  when: setup_python_probe.stdout | default('') | trim == 'install-python39'
+  when: setup_python_result == 'install-python39'
 
 - name: Require a prepared RHEL 8 host when skipping setup
   ansible.builtin.fail:
@@ -44,7 +51,7 @@
   tags: [always]
   when:
     - not ansible_check_mode
-    - setup_python_probe.stdout | default('') | trim == 'install-python39'
+    - setup_python_result == 'install-python39'
     - not (setup_python_install.changed | default(false))
 
 - name: Use the compatible Python for Ansible modules on RHEL 8
@@ -55,9 +62,8 @@
     ansible_interpreter_python_fallback: ["{{ setup_python_binary }}"]
   tags: [always]
   vars:
-    setup_python_path: "{{ setup_python_probe.stdout | default('') | trim }}"
-    setup_python_binary: "{{ '/usr/bin/python3.9' if setup_python_path == 'install-python39' else setup_python_path }}"
-  when: setup_python_path is match('^/') or setup_python_install.changed | default(false)
+    setup_python_binary: "{{ '/usr/bin/python3.9' if setup_python_result == 'install-python39' else setup_python_result }}"
+  when: setup_python_result is match('^/') or (setup_python_result == 'install-python39' and setup_python_install.changed | default(false))
 
 - name: Wait for Ansible to become available
   ansible.builtin.wait_for_connection:

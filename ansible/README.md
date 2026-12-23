@@ -51,6 +51,14 @@ An explicit path in `ansible_python_interpreter`, `ANSIBLE_PYTHON_INTERPRETER`
 or `interpreter_python` in `ansible.cfg` skips the probe and installation.
 The configured interpreter must already work on the host.
 
+In check mode, the SSH probe can select an existing interpreter. Ansible
+skips the install and the connection ping. Later tasks such as fact
+gathering still need a working Python, so run setup first on a fresh host.
+
+Use `--tags setup` to allow the Python install on either product. The RKE2
+playbook also tags all its phases with `rke2`. The K3s playbook has no
+corresponding product tag. Run it without a tag filter for a full install.
+
 ## Building for GO
 
 Package ansible provides embedded Ansible playbooks, roles, and configuration

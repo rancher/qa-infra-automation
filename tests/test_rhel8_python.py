@@ -69,13 +69,14 @@ class Rhel8PythonRuntimeTest(unittest.TestCase):
         }
 
     def run_connection(self, release="8.10", *, explicit=None, fail_install=False, old_python=False,
-                       installed=False, product="rke2", cli_args=(), refuse_first=False):
+                       installed=False, product="rke2", cli_args=(), refuse_first=False, banner=False):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             python = root / "python3.9"
             if installed:
                 python.symlink_to(sys.executable)
-            (root / "os-release").write_text(f"ID=rhel\nVERSION_ID={release}\n", encoding="utf-8")
+            if release is not None:
+                (root / "os-release").write_text(f"ID=rhel\nVERSION_ID={release}\n", encoding="utf-8")
 
             self.make_dnf(root, fail_install)
 
@@ -85,8 +86,11 @@ class Rhel8PythonRuntimeTest(unittest.TestCase):
             source = source.replace("/etc/os-release", str(root / "os-release"))
             tasks = yaml.safe_load(source.replace("/usr/bin/python3.9", str(python)))
             for task in tasks:
+                if banner and task.get("register") == "setup_python_probe":
+                    task["ansible.builtin.raw"] = "echo '/etc/motd: welcome'\n" + task["ansible.builtin.raw"]
                 if "ansible.builtin.wait_for_connection" in task:
                     task["ansible.builtin.wait_for_connection"].update(delay=0, timeout=4)
+                    task["register"] = "fixture_ping"
             (root / role_path).parent.mkdir(parents=True)
             (root / role_path).write_text(yaml.safe_dump(tasks), encoding="utf-8")
 
@@ -105,19 +109,34 @@ class Rhel8PythonRuntimeTest(unittest.TestCase):
                 variables["ansible_interpreter_python_fallback"].reverse()
             if explicit == "inventory":
                 variables["ansible_python_interpreter"] = sys.executable
+            elif explicit in ("group_vars", "host_vars"):
+                directory = root / explicit
+                directory.mkdir()
+                filename = "all.yml" if explicit == "group_vars" else "fixture.yml"
+                (directory / filename).write_text(
+                    yaml.safe_dump({"ansible_python_interpreter": sys.executable}), encoding="utf-8",
+                )
             elif explicit == "env":
                 env["ANSIBLE_PYTHON_INTERPRETER"] = sys.executable
             elif release != "8.10":
                 variables["ansible_interpreter_python_fallback"] = [sys.executable]
 
             connection = first_linux_play(product)["pre_tasks"][0]
-            play = {"hosts": "all", "gather_facts": False, "vars": variables, "pre_tasks": [connection] * 2}
+            pre_tasks = [connection]
+            if explicit:
+                pre_tasks.append({"ansible.builtin.assert": {"that": ["setup_python_probe is skipped"]}})
+            if "--check" in cli_args:
+                pre_tasks.append({"ansible.builtin.assert": {"that": ["fixture_ping is skipped"]}})
+            pre_tasks.append(connection)
+            play = {"hosts": "all", "gather_facts": False, "pre_tasks": pre_tasks}
             if refuse_first:
                 variables.update(self.refuse_first_connection(root))
                 play["tasks"] = [{"ansible.builtin.setup": {"gather_subset": ["!all", "!min"]}}]
+            inventory = {"all": {"hosts": {"fixture": variables}}}
+            (root / "inventory.yml").write_text(yaml.safe_dump(inventory), encoding="utf-8")
             (root / "run.yml").write_text(yaml.safe_dump([play]), encoding="utf-8")
             result = subprocess.run(
-                ["ansible-playbook", "-i", "fixture,", "run.yml", *cli_args], cwd=root, env=env,
+                ["ansible-playbook", "-i", "inventory.yml", "run.yml", *cli_args], cwd=root, env=env,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=45,
             )
             if refuse_first:
@@ -140,13 +159,62 @@ class Rhel8PythonRuntimeTest(unittest.TestCase):
 
     def test_explicit_interpreter_and_other_releases_skip_dnf(self):
         for options in (
-            {"explicit": "inventory"}, {"explicit": "env"}, {"explicit": "config"},
+            {"explicit": "inventory"}, {"explicit": "group_vars"}, {"explicit": "host_vars"},
+            {"explicit": "env"}, {"explicit": "config"},
             {"cli_args": ("-e", f"ansible_python_interpreter={sys.executable}")}, {"release": "9.6"},
         ):
             with self.subTest(options=options):
                 result, calls = self.run_connection(**options)
                 self.assertEqual(result.returncode, 0, result.stdout)
                 self.assertEqual(calls, [])
+
+    def test_missing_os_release_leaves_interpreter_discovery_to_ansible(self):
+        result, calls = self.run_connection(release=None, banner=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(calls, [])
+
+    def test_ssh_banner_does_not_change_python_selection(self):
+        for installed in (False, True):
+            with self.subTest(installed=installed):
+                result, calls = self.run_connection(banner=True, old_python=True, installed=installed)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertEqual(calls, [] if installed else ["-y module enable python39", "-y install python39"])
+
+    def test_check_mode_on_unprepared_host_skips_install_and_ping(self):
+        result, calls = self.run_connection(cli_args=("--check",))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(calls, [])
+
+    def test_k3s_setup_preserves_the_working_interpreter_after_ping(self):
+        # K3s runs the setup role again after connection.yml. Only exercise its OS query and binding.
+        source = (ANSIBLE / "roles/setup/tasks/main.yml").read_text(encoding="utf-8")
+        by_name = {task["name"]: task for task in yaml.safe_load(source)}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            release = root / "os-release"
+            detect = by_name["Detect OS family"]
+            detect["raw"] = "echo 'SSH banner'\n" + detect["raw"].replace("/etc/os-release", str(release))
+            play = {
+                "hosts": "localhost", "gather_facts": False, "connection": "local",
+                "vars": {"ansible_python_interpreter": sys.executable, "pywhich": {"stdout": "/wrong"}},
+                "tasks": [
+                    detect, by_name["Set OS facts"], by_name["Bind Ansible to the discovered interpreter"],
+                    {"ansible.builtin.assert": {"that": [
+                        "ansible_python_interpreter != '/wrong'", "_os_id == expected_id",
+                    ]}},
+                ],
+            }
+            for expected in ("", "rhel"):
+                with self.subTest(expected=expected):
+                    if expected:
+                        release.write_text("ID=rhel\nVERSION_ID=8.10\n", encoding="utf-8")
+                    play["vars"]["expected_id"] = expected
+                    (root / "setup.yml").write_text(yaml.safe_dump([play]), encoding="utf-8")
+                    result = subprocess.run(
+                        ["ansible-playbook", "-i", "localhost,", "setup.yml"], cwd=root,
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_usable_python_after_an_older_candidate_needs_no_install(self):
         result, calls = self.run_connection(old_python=True, installed=True)
